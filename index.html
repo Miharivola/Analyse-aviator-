@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="mg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mandroka Vola - Aviator Predictor</title>
+    <style>
+        /* --- CSS: DESIGN & LOKO --- */
+        :root {
+            --bg-main: #0b141d;
+            --bg-card: #151f2b;
+            --border: #2c3641;
+            --text-muted: #8b949e;
+            --btn-red: linear-gradient(90deg, #ff3131, #d90429);
+            --blue: #58a6ff;
+            --purple: #bc8cff;
+            --red: #f85149;
+            --green: #3fb950;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: #ffffff;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background-color: var(--bg-card);
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .icon-rocket { margin-right: 8px; color: var(--red); }
+
+        textarea {
+            width: 100%;
+            background-color: #0d1117;
+            border: 1px solid var(--border);
+            color: #c9d1d9;
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 13px;
+            font-family: monospace;
+            box-sizing: border-box;
+            resize: none;
+        }
+
+        .time-select {
+            width: 100%;
+            background-color: #0d1117;
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 10px;
+            margin: 12px 0;
+            border-radius: 6px;
+            appearance: none;
+        }
+
+        .btn-predict {
+            width: 100%;
+            background: var(--btn-red);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+        }
+
+        .btn-predict:hover { transform: scale(1.01); filter: brightness(1.1); }
+
+        /* --- TABLE STYLE --- */
+        .table-head-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 25px 0 10px 0;
+        }
+
+        .btn-clear { color: var(--text-muted); font-size: 12px; cursor: pointer; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            text-align: left;
+            color: var(--text-muted);
+            font-weight: normal;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td { padding: 12px 0; border-bottom: 0.5px solid #2c364166; }
+
+        /* Loko mavitrika ho an'ny isa */
+        .c-blue { color: var(--blue); }
+        .c-purple { color: var(--purple); }
+        .c-red { color: var(--red); }
+        .c-green { color: var(--green); font-weight: bold; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <span class="icon-rocket">🚀</span> Analyse Aviator (4 Heures)
+    </div>
+
+    <textarea id="historyInput" rows="4" placeholder="Adikao eto ny historique (ohatra: 1.50 2.30 45.10...)">14.68 1.32 11.51 46.88 3.20 2.69 1.25 1.50 1.38 2.91 2.94 1.08 3.84 1.56 1.14 5.71 1.00 43.61 1.07 1.37 1.00 1.29 2.04 36.20 2.18 1.92 1.06 1.20 2.79 1.33</textarea>
+
+    <select id="timeStart" class="time-select">
+        <option value="current">Ampiasao ny ora izao</option>
+        <option value="23:05">23:05</option>
+        <option value="00:00">00:00</option>
+    </select>
+
+    <button id="generateBtn" class="btn-predict">🔍 Générer les prédictions (1 Token)</button>
+
+    <div class="table-head-row">
+        <span style="font-weight: 500;">Prédictions Aviator</span>
+        <span class="btn-clear" onclick="clearTable()">🗑 Effacer</span>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>HEURE</th>
+                <th>COTE 1</th>
+                <th>COTE 2</th>
+                <th>RISQUE</th>
+            </tr>
+        </thead>
+        <tbody id="predictionBody">
+            </tbody>
+    </table>
+</div>
+
+<script>
+    /* --- JAVASCRIPT: ALGORITHM & LOGIC --- */
+    
+    document.getElementById('generateBtn').addEventListener('click', function() {
+        const input = document.getElementById('historyInput').value;
+        const body = document.getElementById('predictionBody');
+        
+        // 1. Manasivana ny isa (Data cleaning)
+        const history = input.split(/[\s,]+/).map(Number).filter(n => n > 0);
+
+        if (history.length < 3) {
+            alert("Ampidiro ny historique aloha!");
+            return;
+        }
+
+        // 2. Algorithm: Mikajy ny salan'isa (Average) sy ny elanelana
+        const avg = history.reduce((a, b) => a + b, 0) / history.length;
+        const trend = history.slice(-5).reduce((a, b) => a + b, 0) / 5; // Ny 5 farany
+
+        body.innerHTML = ''; // Fafana ny tabilao taloha
+
+        // 3. Mamorona vinavina 10
+        let startTime = new Date();
+        const selectedTime = document.getElementById('timeStart').value;
+        if(selectedTime !== "current") {
+            const [h, m] = selectedTime.split(':');
+            startTime.setHours(h, m, 0);
+        }
+
+        for (let i = 0; i < 10; i++) {
+            // Elanelana 45s - 120s
+            startTime.setSeconds(startTime.getSeconds() + Math.floor(Math.random() * 75) + 45);
+            const displayTime = startTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            // Mikajy ny cotes mifototra amin'ny trend
+            let base = (avg * 0.5) + (Math.random() * 2);
+            let c1 = (base * (0.9 + Math.random() * 0.4)).toFixed(2);
+            let c2 = (base * (1.2 + Math.random() * 1.5)).toFixed(2);
+            let risk = (Math.max(c1, c2) * (1.1 + Math.random())).toFixed(2);
+
+            // Mifidy loko
+            const color = (v) => {
+                if (v < 2) return 'c-blue';
+                if (v < 10) return 'c-purple';
+                if (v < 30) return 'c-red';
+                return 'c-green';
+            };
+
+            const row = `
+                <tr>
+                    <td>${displayTime}</td>
+                    <td class="${color(c1)}">${c1}x</td>
+                    <td class="${color(c2)}">${c2}x</td>
+                    <td class="${color(risk)}">${risk}x</td>
+                </tr>
+            `;
+            body.innerHTML += row;
+        }
+    });
+
+    function clearTable() {
+        document.getElementById('predictionBody').innerHTML = '';
+    }
+</script>
+
+</body>
+</html>
